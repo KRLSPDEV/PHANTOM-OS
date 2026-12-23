@@ -69,6 +69,9 @@ private data class AppItem(val name: String, val icon: ImageVector, val page: Pa
 private fun PhantomApp() {
     var page by remember { mutableStateOf(Page.HOME) }
     var quickSettings by remember { mutableStateOf(false) }
+    var gamePanelOpen by remember { mutableStateOf(false) }
+    var gameMode by remember { mutableStateOf("Normal") }
+    var floatingWindow by remember { mutableStateOf<String?>(null) }
     var locked by remember { mutableStateOf(true) }
     var accent by remember { mutableStateOf(Purple) }
     val context = LocalContext.current
@@ -83,9 +86,9 @@ private fun PhantomApp() {
             wallpaperId = -1
         }
     }
-    BackHandler(locked || page != Page.HOME || quickSettings) {
+    BackHandler(locked || page != Page.HOME || quickSettings || gamePanelOpen || floatingWindow != null) {
         if (locked) { /* Keep the lock screen visible. */ }
-        else if (quickSettings) quickSettings = false else page = Page.HOME
+        else if (floatingWindow != null) floatingWindow = null else if (gamePanelOpen) gamePanelOpen = false else if (quickSettings) quickSettings = false else page = Page.HOME
     }
     MaterialTheme(colorScheme = darkColorScheme(primary = accent, background = Bg, surface = Panel)) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17112C), Bg, Color(0xFF080811))))) {
@@ -131,6 +134,18 @@ private fun PhantomApp() {
             if (!locked) {
                 Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp)
                     .width(108.dp).height(4.dp).background(Color.White.copy(alpha = .8f), CircleShape))
+                Box(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) {
+                    IconButton(onClick = { gamePanelOpen = !gamePanelOpen; floatingWindow = null },
+                        modifier = Modifier.size(44.dp).background(Color(0xDD281B47), CircleShape)) {
+                        Icon(Icons.Default.SportsEsports, "Game assistant", tint = Color.White)
+                    }
+                }
+            }
+            AnimatedVisibility(gamePanelOpen && !locked, enter = fadeIn(), exit = fadeOut()) {
+                GameAssistantPanel(gameMode, { gameMode = it }, { floatingWindow = it }, { gamePanelOpen = false })
+            }
+            if (floatingWindow != null && !locked) {
+                FloatingMiniWindow(floatingWindow!!, { floatingWindow = null })
             }
         }
     }
@@ -744,5 +759,75 @@ private fun VulkanScreen(back: () -> Unit) {
             "If Vulkan is unavailable or not reported, the simulator keeps using the Android graphics fallback so the interface remains compatible.",
             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
         )
+    }
+}
+
+ 
+@Composable
+private fun GameAssistantPanel(mode: String, onMode: (String) -> Unit, onFloat: (String) -> Unit, onClose: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .58f)).clickable { onClose() }, contentAlignment = Alignment.CenterEnd) {
+        Card(Modifier.fillMaxHeight(.82f).fillMaxWidth(.88f), shape = RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp), colors = CardDefaults.cardColors(containerColor = Color(0xF21A142B))) {
+            Column(Modifier.fillMaxSize().padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.SportsEsports, null, tint = Purple, modifier = Modifier.size(26.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("GAME ASSISTANT", color = Color.White, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                        Text("Quick gaming controls", color = Muted, fontSize = 11.sp)
+                    }
+                    IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close", tint = Color.White) }
+                }
+                Spacer(Modifier.height(20.dp))
+                Text("PERFORMANCE PROFILE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Spacer(Modifier.height(10.dp))
+                listOf(
+                    Triple("Performance Boost", "Performance profile", Icons.Default.Bolt),
+                    Triple("Normal", "Balanced profile", Icons.Default.Tune),
+                    Triple("Battery Saver", "Battery-friendly profile", Icons.Default.BatterySaver)
+                ).forEach { option ->
+                    val selected = mode == option.first
+                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).background(if (selected) Purple.copy(alpha = .28f) else Panel, RoundedCornerShape(16.dp)).clickable { onMode(option.first) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(option.third, null, tint = if (selected) Cyan else Color.White)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(option.first, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(option.second, color = Muted, fontSize = 10.sp)
+                        }
+                        if (selected) Icon(Icons.Default.CheckCircle, null, tint = Cyan)
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                Text("FLOATING WINDOWS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Text("Open a small app window over your game.", color = Muted, fontSize = 11.sp)
+                Spacer(Modifier.height(10.dp))
+                listOf("Calculator", "Messages", "Browser").forEach { app ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Panel, RoundedCornerShape(14.dp)).clickable { onFloat(app) }.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(when (app) { "Calculator" -> Icons.Default.Calculate; "Messages" -> Icons.Default.ChatBubble; else -> Icons.Default.Language }, null, tint = Purple)
+                        Spacer(Modifier.width(12.dp))
+                        Text(app, color = Color.White, modifier = Modifier.weight(1f))
+                        Icon(Icons.Default.OpenInNew, null, tint = Muted)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Text("These are simulated profiles. They do not overclock the phone or change Android power settings.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingMiniWindow(title: String, onClose: () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(18.dp), contentAlignment = Alignment.TopEnd) {
+        Card(Modifier.fillMaxWidth(.78f).padding(top = 70.dp), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xF5221B36)), elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)) {
+            Column(Modifier.padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close floating window", tint = Color.White) }
+                }
+                Text(when (title) { "Calculator" -> "Mini calculator preview"; "Messages" -> "Quick messages preview"; else -> "Browser mini-window preview" }, color = Muted, fontSize = 12.sp)
+                Spacer(Modifier.height(12.dp))
+                Text("FLOATING WINDOW", color = Purple, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+            }
+        }
     }
 }
