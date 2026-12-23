@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-feature android:name="android.hardware.vulkan.level" android:required="false" />\n    <uses-feature android:name="android.hardware.vulkan.version" android:required="false" />\n    <application android:allowBackup="true" android:label="PHANTOM OS"
+    <uses-feature android:name="android.hardware.vulkan.level" android:required="false" />\n    <uses-feature android:name="android.hardware.vulkan.version" android:required="false" />\n    <queries>
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="com.google.android.gm" />
+        <package android:name="com.google.android.apps.maps" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.google.android.apps.photos" />
+        <package android:name="com.google.android.apps.docs" />
+    </queries>
+    <application android:allowBackup="true" android:label="PHANTOM OS"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
