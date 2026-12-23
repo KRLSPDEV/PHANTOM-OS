@@ -12,6 +12,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -49,7 +51,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Page { HOME, SETTINGS, DEVICE, GALLERY, MUSIC, ABOUT, VULKAN }
+private enum class Page { HOME, PHONE, MESSAGES, CONTACTS, CAMERA, GALLERY, PLAY_STORE, BROWSER, CLOCK, FILES, SETTINGS, DEVICE, MUSIC, ABOUT, VULKAN }
 private data class AppItem(val name: String, val icon: ImageVector, val page: Page)
 
 @Composable
@@ -80,6 +82,14 @@ private fun PhantomApp() {
                 }
                 when (page) {
                     Page.HOME -> HomeScreen(accent) { page = it }
+                    Page.PHONE -> SimpleScreen("Phone", Icons.Default.Call, "A simulated phone app", accent) { page = Page.HOME }
+                    Page.MESSAGES -> SimpleScreen("Messages", Icons.Default.ChatBubble, "Your simulated conversations", accent) { page = Page.HOME }
+                    Page.CONTACTS -> SimpleScreen("Contacts", Icons.Default.Contacts, "Your simulated contacts", accent) { page = Page.HOME }
+                    Page.CAMERA -> SimpleScreen("Camera", Icons.Default.CameraAlt, "Camera interface preview", accent) { page = Page.HOME }
+                    Page.PLAY_STORE -> SimpleScreen("Play Store", Icons.Default.ShoppingBag, "App marketplace preview", accent) { page = Page.HOME }
+                    Page.BROWSER -> SimpleScreen("Browser", Icons.Default.Language, "Web browser preview", accent) { page = Page.HOME }
+                    Page.CLOCK -> SimpleScreen("Clock", Icons.Default.AccessTime, "Clock and alarms preview", accent) { page = Page.HOME }
+                    Page.FILES -> SimpleScreen("Files", Icons.Default.Folder, "Your simulated files", accent) { page = Page.HOME }
                     Page.SETTINGS -> SettingsScreen(accent, { accent = it }) { page = Page.HOME }
                     Page.DEVICE -> DeviceScreen { page = Page.HOME }
                     Page.GALLERY -> SimpleScreen("Gallery", Icons.Default.Photo, "Your simulated photo library", accent) { page = Page.HOME }
@@ -144,59 +154,166 @@ private fun LockShortcut(icon: ImageVector, accent: Color) {
 
 @Composable
 private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
-        Spacer(Modifier.height(34.dp))
-        Text("WELCOME BACK", color = Muted, fontSize = 11.sp, letterSpacing = 3.sp)
-        Text("PHANTOM", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-        Text("OS  •  GAMING EDITION", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-        Spacer(Modifier.height(28.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xAA251A40)), shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(22.dp)) {
-                Text("SYSTEM STATUS", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
-                Spacer(Modifier.height(10.dp))
-                Text(timeNow(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-                Text("Your device. Your command.", color = Muted, fontSize = 13.sp)
-                Spacer(Modifier.height(16.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).height(4.dp).background(accent, CircleShape))
-                    Spacer(Modifier.width(8.dp))
-                    Text("SYSTEM ONLINE", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    var drawerOpen by remember { mutableStateOf(false) }
+    var dragDistance by remember { mutableFloatStateOf(0f) }
+    val context = LocalContext.current
+    val battery = remember {
+        val manager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
+    }
+    val allApps = listOf(
+        AppItem("Phone", Icons.Default.Call, Page.PHONE),
+        AppItem("Messages", Icons.Default.ChatBubble, Page.MESSAGES),
+        AppItem("Contacts", Icons.Default.Contacts, Page.CONTACTS),
+        AppItem("Camera", Icons.Default.CameraAlt, Page.CAMERA),
+        AppItem("Gallery", Icons.Default.Photo, Page.GALLERY),
+        AppItem("Play Store", Icons.Default.ShoppingBag, Page.PLAY_STORE),
+        AppItem("Browser", Icons.Default.Language, Page.BROWSER),
+        AppItem("Clock", Icons.Default.AccessTime, Page.CLOCK),
+        AppItem("Files", Icons.Default.Folder, Page.FILES),
+        AppItem("Settings", Icons.Default.Settings, Page.SETTINGS),
+        AppItem("Device", Icons.Default.PhoneAndroid, Page.DEVICE),
+        AppItem("Music", Icons.Default.MusicNote, Page.MUSIC),
+        AppItem("Vulkan", Icons.Default.Memory, Page.VULKAN),
+        AppItem("About", Icons.Default.Bolt, Page.ABOUT)
+    )
+    val homeApps = allApps.filter { it.page in listOf(Page.CLOCK, Page.CAMERA, Page.GALLERY, Page.FILES, Page.SETTINGS, Page.MUSIC, Page.VULKAN, Page.BROWSER) }
+
+    Box(
+        Modifier.fillMaxSize()
+            .pointerInput(drawerOpen) {
+                detectVerticalDragGestures(
+                    onVerticalDrag = { _, amount -> dragDistance += amount },
+                    onDragEnd = {
+                        if (dragDistance < -65f) drawerOpen = true
+                        if (dragDistance > 65f) drawerOpen = false
+                        dragDistance = 0f
+                    },
+                    onDragCancel = { dragDistance = 0f }
+                )
+            }
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(20.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Good day", color = Color.White.copy(alpha = .78f), fontSize = 13.sp)
+                    Text("PHANTOM", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                }
+                Box(Modifier.size(42.dp).background(Color.White.copy(alpha = .10f), CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Person, null, tint = Color.White)
                 }
             }
-        }
-        Spacer(Modifier.height(26.dp))
-        Text("YOUR APPS", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
-        Spacer(Modifier.height(12.dp))
-        val apps = listOf(
-            AppItem("Settings", Icons.Default.Settings, Page.SETTINGS),
-            AppItem("Device", Icons.Default.PhoneAndroid, Page.DEVICE),
-            AppItem("Gallery", Icons.Default.Photo, Page.GALLERY),
-            AppItem("Music", Icons.Default.MusicNote, Page.MUSIC),
-            AppItem("About", Icons.Default.Bolt, Page.ABOUT),
-            AppItem("Vulkan", Icons.Default.Memory, Page.VULKAN)
-        )
-        LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(apps) { app ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable { navigate(app.page) }.padding(vertical = 8.dp)) {
-                    Box(Modifier.size(62.dp).background(Brush.linearGradient(listOf(accent.copy(alpha = .9f), Color(0xFF34265C))), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-                        Icon(app.icon, null, tint = Color.White, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.height(24.dp))
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xAA281B47)),
+                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(timeNow(), color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Light)
+                        Text(SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date()),
+                            color = Color.White.copy(alpha = .75f), fontSize = 13.sp)
+                        Spacer(Modifier.height(12.dp))
+                        Text("GAMING EDITION", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Text(app.name, color = Color.White, fontSize = 12.sp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.BatteryFull, null, tint = accent, modifier = Modifier.size(28.dp))
+                        Text("$battery%", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Text("Battery", color = Muted, fontSize = 10.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(25.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Favourites", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Swipe up for all apps", color = Muted, fontSize = 10.sp)
+            }
+            Spacer(Modifier.height(14.dp))
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(4),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(homeApps) { app -> LauncherIcon(app, accent) { navigate(app.page) } }
+            }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xCC211A35)),
+                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 22.dp)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    listOf(
+                        AppItem("Phone", Icons.Default.Call, Page.PHONE),
+                        AppItem("Messages", Icons.Default.ChatBubble, Page.MESSAGES),
+                        AppItem("Browser", Icons.Default.Language, Page.BROWSER),
+                        AppItem("Camera", Icons.Default.CameraAlt, Page.CAMERA)
+                    ).forEach { app ->
+                        Box(Modifier.size(52.dp).background(accent.copy(alpha = .18f), RoundedCornerShape(18.dp))
+                            .clickable { navigate(app.page) }, contentAlignment = Alignment.Center) {
+                            Icon(app.icon, app.name, tint = Color.White, modifier = Modifier.size(25.dp))
+                        }
+                    }
                 }
             }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xCC171526)), shape = RoundedCornerShape(24.dp),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
-            Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Icon(Icons.Default.Call, null, tint = accent)
-                Icon(Icons.Default.Language, null, tint = Color.White)
-                Icon(Icons.Default.CameraAlt, null, tint = Color.White)
-                Icon(Icons.Default.ChatBubble, null, tint = Color.White)
+        androidx.compose.animation.AnimatedVisibility(
+            visible = drawerOpen,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Column(
+                Modifier.fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(Color(0xFF211638), Color(0xFF090812))))
+                    .padding(horizontal = 20.dp, vertical = 24.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("APP DRAWER", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                        Text("All apps", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    }
+                    IconButton(onClick = { drawerOpen = false }) {
+                        Icon(Icons.Default.Close, "Close app drawer", tint = Color.White)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    verticalArrangement = Arrangement.spacedBy(22.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(allApps) { app -> LauncherIcon(app, accent) { drawerOpen = false; navigate(app.page) } }
+                }
+                Spacer(Modifier.weight(1f))
+                Text("Swipe down to return home", color = Muted, fontSize = 11.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally))
             }
         }
+    }
+}
+
+@Composable
+private fun LauncherIcon(app: AppItem, accent: Color, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 4.dp)
+    ) {
+        Box(
+            Modifier.size(54.dp)
+                .background(Brush.linearGradient(listOf(accent.copy(alpha = .95f), Color(0xFF352354))), RoundedCornerShape(19.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(app.icon, contentDescription = app.name, tint = Color.White, modifier = Modifier.size(25.dp))
+        }
+        Spacer(Modifier.height(7.dp))
+        Text(app.name, color = Color.White, fontSize = 10.sp, maxLines = 1)
     }
 }
 
