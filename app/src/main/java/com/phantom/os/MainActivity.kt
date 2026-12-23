@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Page { HOME, PHONE, MESSAGES, CONTACTS, CAMERA, GALLERY, PLAY_STORE, BROWSER, CLOCK, FILES, SETTINGS, DEVICE, MUSIC, ABOUT, VULKAN, WALLPAPER }
+private enum class Page { HOME, PHONE, MESSAGES, CONTACTS, CAMERA, GALLERY, PLAY_STORE, BROWSER, CLOCK, FILES, SETTINGS, DEVICE, MUSIC, ABOUT, VULKAN, WALLPAPER, GOOGLE, GMAIL, MAPS, YOUTUBE, PHOTOS, DRIVE }
 private data class AppItem(val name: String, val icon: ImageVector, val page: Page)
 
 @Composable
@@ -108,6 +108,12 @@ private fun PhantomApp() {
                     Page.CAMERA -> SimpleScreen("Camera", Icons.Default.CameraAlt, "Camera interface preview", accent) { page = Page.HOME }
                     Page.PLAY_STORE -> SimpleScreen("Play Store", Icons.Default.ShoppingBag, "App marketplace preview", accent) { page = Page.HOME }
                     Page.BROWSER -> SimpleScreen("Browser", Icons.Default.Language, "Web browser preview", accent) { page = Page.HOME }
+                    Page.GOOGLE -> SimpleScreen("Google", Icons.Default.Search, "Google search app preview", accent) { page = Page.HOME }
+                    Page.GMAIL -> SimpleScreen("Gmail", Icons.Default.Email, "Email inbox preview", accent) { page = Page.HOME }
+                    Page.MAPS -> SimpleScreen("Maps", Icons.Default.Map, "Maps and navigation preview", accent) { page = Page.HOME }
+                    Page.YOUTUBE -> SimpleScreen("YouTube", Icons.Default.SmartDisplay, "Video app preview", accent) { page = Page.HOME }
+                    Page.PHOTOS -> SimpleScreen("Photos", Icons.Default.PhotoLibrary, "Photo library preview", accent) { page = Page.HOME }
+                    Page.DRIVE -> SimpleScreen("Drive", Icons.Default.Cloud, "Cloud storage preview", accent) { page = Page.HOME }
                     Page.CLOCK -> SimpleScreen("Clock", Icons.Default.AccessTime, "Clock and alarms preview", accent) { page = Page.HOME }
                     Page.FILES -> SimpleScreen("Files", Icons.Default.Folder, "Your simulated files", accent) { page = Page.HOME }
                     Page.SETTINGS -> SettingsScreen(accent, { accent = it }) { page = Page.HOME }
@@ -225,9 +231,15 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
         AppItem("Music", Icons.Default.MusicNote, Page.MUSIC),
         AppItem("Vulkan", Icons.Default.Memory, Page.VULKAN),
         AppItem("About", Icons.Default.Bolt, Page.ABOUT),
-        AppItem("Wallpapers", Icons.Default.Wallpaper, Page.WALLPAPER)
+        AppItem("Wallpapers", Icons.Default.Wallpaper, Page.WALLPAPER),
+        AppItem("Google", Icons.Default.Search, Page.GOOGLE),
+        AppItem("Gmail", Icons.Default.Email, Page.GMAIL),
+        AppItem("Maps", Icons.Default.Map, Page.MAPS),
+        AppItem("YouTube", Icons.Default.SmartDisplay, Page.YOUTUBE),
+        AppItem("Photos", Icons.Default.PhotoLibrary, Page.PHOTOS),
+        AppItem("Drive", Icons.Default.Cloud, Page.DRIVE)
     )
-    val homeApps = allApps.filter { it.page in listOf(Page.CLOCK, Page.CAMERA, Page.GALLERY, Page.FILES, Page.SETTINGS, Page.MUSIC, Page.VULKAN, Page.BROWSER, Page.WALLPAPER) }
+    val homeApps = allApps.filter { it.page in listOf(Page.PHONE, Page.MESSAGES, Page.CAMERA, Page.PLAY_STORE, Page.GOOGLE, Page.GMAIL, Page.MAPS, Page.YOUTUBE, Page.PHOTOS, Page.DRIVE, Page.FILES, Page.SETTINGS) }
 
     Box(
         Modifier.fillMaxSize()
