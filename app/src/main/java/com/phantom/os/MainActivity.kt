@@ -1,0 +1,252 @@
+package com.phantom.os
+
+import android.content.Context
+import android.os.BatteryManager
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val Bg = Color(0xFF080811)
+private val Panel = Color(0xFF171526)
+private val Purple = Color(0xFF9B5CFF)
+private val Cyan = Color(0xFF4DEBFF)
+private val Muted = Color(0xFFAAA6C2)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = android.graphics.Color.rgb(8, 8, 17)
+        window.navigationBarColor = android.graphics.Color.rgb(8, 8, 17)
+        setContent { PhantomApp() }
+    }
+}
+
+private enum class Page { HOME, SETTINGS, DEVICE, GALLERY, MUSIC, ABOUT }
+private data class AppItem(val name: String, val icon: ImageVector, val page: Page)
+
+@Composable
+private fun PhantomApp() {
+    var page by remember { mutableStateOf(Page.HOME) }
+    var quickSettings by remember { mutableStateOf(false) }
+    var accent by remember { mutableStateOf(Purple) }
+    BackHandler(page != Page.HOME || quickSettings) {
+        if (quickSettings) quickSettings = false else page = Page.HOME
+    }
+    MaterialTheme(colorScheme = darkColorScheme(primary = accent, background = Bg, surface = Panel)) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17112C), Bg, Color(0xFF080811))))) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { quickSettings = !quickSettings }.padding(horizontal = 22.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("PHANTOM  •  " + timeNow(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Wifi, null, tint = Cyan, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.Default.BatteryFull, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    }
+                }
+                when (page) {
+                    Page.HOME -> HomeScreen(accent) { page = it }
+                    Page.SETTINGS -> SettingsScreen(accent, { accent = it }) { page = Page.HOME }
+                    Page.DEVICE -> DeviceScreen { page = Page.HOME }
+                    Page.GALLERY -> SimpleScreen("Gallery", Icons.Default.Photo, "Your simulated photo library", accent) { page = Page.HOME }
+                    Page.MUSIC -> SimpleScreen("Music", Icons.Default.MusicNote, "Your sound space", accent) { page = Page.HOME }
+                    Page.ABOUT -> SimpleScreen("About PHANTOM OS", Icons.Default.Bolt, "A futuristic phone simulator for Android.", accent) { page = Page.HOME }
+                }
+            }
+            AnimatedVisibility(quickSettings, enter = fadeIn(), exit = fadeOut()) {
+                QuickSettings(accent, { quickSettings = false }) { quickSettings = false; page = Page.SETTINGS }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
+        Spacer(Modifier.height(34.dp))
+        Text("WELCOME BACK", color = Muted, fontSize = 11.sp, letterSpacing = 3.sp)
+        Text("PHANTOM", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+        Text("OS  •  GAMING EDITION", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Spacer(Modifier.height(28.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xAA251A40)), shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(22.dp)) {
+                Text("SYSTEM STATUS", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+                Spacer(Modifier.height(10.dp))
+                Text(timeNow(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                Text("Your device. Your command.", color = Muted, fontSize = 13.sp)
+                Spacer(Modifier.height(16.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).height(4.dp).background(accent, CircleShape))
+                    Spacer(Modifier.width(8.dp))
+                    Text("SYSTEM ONLINE", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Spacer(Modifier.height(26.dp))
+        Text("YOUR APPS", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
+        Spacer(Modifier.height(12.dp))
+        val apps = listOf(
+            AppItem("Settings", Icons.Default.Settings, Page.SETTINGS),
+            AppItem("Device", Icons.Default.PhoneAndroid, Page.DEVICE),
+            AppItem("Gallery", Icons.Default.Photo, Page.GALLERY),
+            AppItem("Music", Icons.Default.MusicNote, Page.MUSIC),
+            AppItem("About", Icons.Default.Bolt, Page.ABOUT)
+        )
+        LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(apps) { app ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clickable { navigate(app.page) }.padding(vertical = 8.dp)) {
+                    Box(Modifier.size(62.dp).background(Brush.linearGradient(listOf(accent.copy(alpha = .9f), Color(0xFF34265C))), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+                        Icon(app.icon, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(app.name, color = Color.White, fontSize = 12.sp)
+                }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xCC171526)), shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
+            Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Icon(Icons.Default.Call, null, tint = accent)
+                Icon(Icons.Default.Language, null, tint = Color.White)
+                Icon(Icons.Default.CameraAlt, null, tint = Color.White)
+                Icon(Icons.Default.ChatBubble, null, tint = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(accent: Color, setAccent: (Color) -> Unit, back: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(22.dp)) {
+        PageHeader("Settings", back)
+        Text("PERSONALIZATION", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
+        Spacer(Modifier.height(12.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.padding(18.dp)) {
+                Text("Accent color", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Choose your system glow", color = Muted, fontSize = 12.sp)
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    listOf(Purple, Cyan, Color(0xFFFF4D9D), Color(0xFF7DFF8A)).forEach { color ->
+                        Box(Modifier.size(38.dp).background(color, CircleShape).clickable { setAccent(color) }, contentAlignment = Alignment.Center) {
+                            if (color == accent) Icon(Icons.Default.Check, null, tint = Bg)
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        SettingRow(Icons.Default.Tune, "Interface", "Gaming glass appearance")
+        SettingRow(Icons.Default.Notifications, "Notifications", "Simulator notification panel")
+        SettingRow(Icons.Default.Security, "Privacy", "Local simulator settings")
+    }
+}
+
+@Composable
+private fun QuickSettings(accent: Color, onClose: () -> Unit, onSettings: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(Color(0xF20A0914)).clickable { onClose() }.padding(22.dp)) {
+        Spacer(Modifier.height(34.dp))
+        Text("QUICK CONTROL", color = accent, fontSize = 11.sp, letterSpacing = 3.sp)
+        Text(timeNow(), color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(24.dp))
+        listOf("Wi-Fi", "Bluetooth", "Do Not Disturb", "Battery Saver").forEachIndexed { i, name ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).background(Panel, RoundedCornerShape(16.dp)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(listOf(Icons.Default.Wifi, Icons.Default.Bluetooth, Icons.Default.DoNotDisturb, Icons.Default.BatterySaver)[i], null, tint = accent)
+                Spacer(Modifier.width(14.dp))
+                Text(name, color = Color.White, modifier = Modifier.weight(1f))
+                Text("SIMULATED", color = Muted, fontSize = 9.sp)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Button(onClick = onSettings, colors = ButtonDefaults.buttonColors(containerColor = accent)) {
+            Icon(Icons.Default.Settings, null); Spacer(Modifier.width(8.dp)); Text("Open settings")
+        }
+        Spacer(Modifier.weight(1f))
+        Text("Tap anywhere to close", color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun DeviceScreen(back: () -> Unit) {
+    val context = LocalContext.current
+    val battery = remember {
+        val manager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
+    }
+    Column(Modifier.fillMaxSize().padding(22.dp)) {
+        PageHeader("Device info", back)
+        SettingRow(Icons.Default.PhoneAndroid, "Device", android.os.Build.MODEL)
+        SettingRow(Icons.Default.Android, "Android", android.os.Build.VERSION.RELEASE)
+        SettingRow(Icons.Default.Memory, "Manufacturer", android.os.Build.MANUFACTURER)
+        SettingRow(Icons.Default.BatteryFull, "Battery", "$battery%")
+        SettingRow(Icons.Default.Info, "Simulator", "PHANTOM OS 1.0")
+    }
+}
+
+@Composable
+private fun SimpleScreen(title: String, icon: ImageVector, description: String, accent: Color, back: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        PageHeader(title, back)
+        Spacer(Modifier.height(70.dp))
+        Icon(icon, null, tint = accent, modifier = Modifier.size(70.dp))
+        Spacer(Modifier.height(18.dp))
+        Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text(description, color = Muted)
+        Spacer(Modifier.height(24.dp))
+        Text("Coming soon", color = accent, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun PageHeader(title: String, back: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = back) { Icon(Icons.Default.ArrowBack, null, tint = Color.White) }
+        Text(title, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun SettingRow(icon: ImageVector, title: String, subtitle: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).background(Panel, RoundedCornerShape(18.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = Purple)
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+private fun timeNow(): String = SimpleDateFormat("h:mm", Locale.getDefault()).format(Date())
