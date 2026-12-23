@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class Page { HOME, PHONE, MESSAGES, CONTACTS, CAMERA, GALLERY, PLAY_STORE, BROWSER, CLOCK, FILES, SETTINGS, DEVICE, MUSIC, ABOUT, VULKAN, WALLPAPER, GOOGLE, GMAIL, MAPS, YOUTUBE, PHOTOS, DRIVE }
-private data class AppItem(val name: String, val icon: ImageVector, val page: Page, val packageName: String? = null)
+private data class AppItem(val name: String, val icon: ImageVector, val page: Page, val packageNames: List<String> = emptyList())
 
 @Composable
 private fun PhantomApp() {
@@ -218,27 +218,27 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
         manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
     }
     val allApps = listOf(
-        AppItem("Phone", Icons.Default.Call, Page.PHONE),
-        AppItem("Messages", Icons.Default.ChatBubble, Page.MESSAGES),
-        AppItem("Contacts", Icons.Default.Contacts, Page.CONTACTS),
-        AppItem("Camera", Icons.Default.CameraAlt, Page.CAMERA),
-        AppItem("Gallery", Icons.Default.Photo, Page.GALLERY),
-        AppItem("Play Store", Icons.Default.ShoppingBag, Page.PLAY_STORE),
-        AppItem("Browser", Icons.Default.Language, Page.BROWSER),
-        AppItem("Clock", Icons.Default.AccessTime, Page.CLOCK),
-        AppItem("Files", Icons.Default.Folder, Page.FILES),
-        AppItem("Settings", Icons.Default.Settings, Page.SETTINGS),
+        AppItem("Phone", Icons.Default.Call, Page.PHONE, listOf("com.google.android.dialer", "com.android.dialer", "com.vivo.dialer")),
+        AppItem("Messages", Icons.Default.ChatBubble, Page.MESSAGES, listOf("com.google.android.apps.messaging", "com.android.messaging", "com.vivo.messaging")),
+        AppItem("Contacts", Icons.Default.Contacts, Page.CONTACTS, listOf("com.google.android.contacts", "com.android.contacts", "com.vivo.contacts")),
+        AppItem("Camera", Icons.Default.CameraAlt, Page.CAMERA, listOf("com.android.camera", "com.vivo.camera", "com.google.android.GoogleCamera")),
+        AppItem("Gallery", Icons.Default.Photo, Page.GALLERY, listOf("com.google.android.apps.photos", "com.vivo.gallery", "com.android.gallery3d")),
+        AppItem("Play Store", Icons.Default.ShoppingBag, Page.PLAY_STORE, listOf("com.android.vending")),
+        AppItem("Browser", Icons.Default.Language, Page.BROWSER, listOf("com.android.chrome", "com.vivo.browser", "com.android.browser")),
+        AppItem("Clock", Icons.Default.AccessTime, Page.CLOCK, listOf("com.google.android.deskclock", "com.android.deskclock", "com.vivo.clock")),
+        AppItem("Files", Icons.Default.Folder, Page.FILES, listOf("com.google.android.documentsui", "com.google.android.apps.nbu.files", "com.vivo.filemanager", "com.android.documentsui")),
+        AppItem("Settings", Icons.Default.Settings, Page.SETTINGS, listOf("com.android.settings")),
         AppItem("Device", Icons.Default.PhoneAndroid, Page.DEVICE),
-        AppItem("Music", Icons.Default.MusicNote, Page.MUSIC),
+        AppItem("Music", Icons.Default.MusicNote, Page.MUSIC, listOf("com.vivo.music", "com.google.android.music", "com.android.music")),
         AppItem("Vulkan", Icons.Default.Memory, Page.VULKAN),
         AppItem("About", Icons.Default.Bolt, Page.ABOUT),
         AppItem("Wallpapers", Icons.Default.Wallpaper, Page.WALLPAPER),
-        AppItem("Google", Icons.Default.Search, Page.GOOGLE, "com.google.android.googlequicksearchbox"),
-        AppItem("Gmail", Icons.Default.Email, Page.GMAIL, "com.google.android.gm"),
-        AppItem("Maps", Icons.Default.Map, Page.MAPS, "com.google.android.apps.maps"),
-        AppItem("YouTube", Icons.Default.SmartDisplay, Page.YOUTUBE, "com.google.android.youtube"),
-        AppItem("Photos", Icons.Default.PhotoLibrary, Page.PHOTOS, "com.google.android.apps.photos"),
-        AppItem("Drive", Icons.Default.Cloud, Page.DRIVE, "com.google.android.apps.docs")
+        AppItem("Google", Icons.Default.Search, Page.GOOGLE, listOf("com.google.android.googlequicksearchbox")),
+        AppItem("Gmail", Icons.Default.Email, Page.GMAIL, listOf("com.google.android.gm")),
+        AppItem("Maps", Icons.Default.Map, Page.MAPS, listOf("com.google.android.apps.maps")),
+        AppItem("YouTube", Icons.Default.SmartDisplay, Page.YOUTUBE, listOf("com.google.android.youtube")),
+        AppItem("Photos", Icons.Default.PhotoLibrary, Page.PHOTOS, listOf("com.google.android.apps.photos")),
+        AppItem("Drive", Icons.Default.Cloud, Page.DRIVE, listOf("com.google.android.apps.docs"))
     )
     val homeApps = allApps.filter { it.page in listOf(Page.PHONE, Page.MESSAGES, Page.CAMERA, Page.PLAY_STORE, Page.GOOGLE, Page.GMAIL, Page.MAPS, Page.YOUTUBE, Page.PHOTOS, Page.DRIVE, Page.FILES, Page.SETTINGS) }
 
@@ -384,8 +384,8 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
 @Composable
 private fun LauncherIcon(app: AppItem, accent: Color, onClick: () -> Unit) {
     val context = LocalContext.current
-    val realIcon = remember(app.packageName) {
-        app.packageName?.let { packageName ->
+    val realIcon = remember(app.packageNames) {
+        app.packageNames.firstNotNullOfOrNull { packageName ->
             try { context.packageManager.getApplicationIcon(packageName) } catch (_: Exception) { null }
         }
     }
