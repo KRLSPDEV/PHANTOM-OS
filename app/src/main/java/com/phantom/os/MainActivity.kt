@@ -634,8 +634,8 @@ private fun SystemStatusIndicators() {
     var wifiConnected by remember { mutableStateOf(false) }
     var cellularConnected by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        val batteryIntent = context.registerReceiver(null, IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
-        fun updateBattery() {
+        while (true) {
+            val batteryIntent = context.registerReceiver(null, IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
             if (batteryIntent != null) {
                 val level = batteryIntent.getIntExtra("level", -1)
                 val scale = batteryIntent.getIntExtra("scale", -1)
@@ -643,9 +643,6 @@ private fun SystemStatusIndicators() {
                 val status = batteryIntent.getIntExtra("status", -1)
                 charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
             }
-        }
-        while (true) {
-            updateBattery()
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             val network = cm.activeNetwork
             val caps = network?.let { cm.getNetworkCapabilities(it) }
