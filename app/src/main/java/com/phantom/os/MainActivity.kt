@@ -9,6 +9,8 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.content.IntentFilter
 import android.widget.ImageView
+import android.graphics.drawable.Drawable
+import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -65,6 +67,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Page { HOME, PHONE, MESSAGES, CONTACTS, CAMERA, GALLERY, PLAY_STORE, BROWSER, CLOCK, FILES, SETTINGS, DEVICE, MUSIC, ABOUT, VULKAN, WALLPAPER, GOOGLE, GMAIL, MAPS, YOUTUBE, PHOTOS, DRIVE }
 private data class AppItem(val name: String, val icon: ImageVector, val page: Page, val packageNames: List<String> = emptyList())
+private data class InstalledLauncherApp(val label: String, val packageName: String, val className: String, val icon: Drawable)
 
 @Composable
 private fun PhantomApp() {
@@ -240,6 +243,57 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
         AppItem("Photos", Icons.Default.PhotoLibrary, Page.PHOTOS, listOf("com.google.android.apps.photos")),
         AppItem("Drive", Icons.Default.Cloud, Page.DRIVE, listOf("com.google.android.apps.docs"))
     )
+    val packageManager = context.packageManager
+    val installedApps = remember {
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        packageManager.queryIntentActivities(launcherIntent, 0)
+            .filter { it.activityInfo.packageName != context.packageName }
+            .distinctBy { it.activityInfo.packageName }
+            .mapNotNull { info ->
+                try {
+                    InstalledLauncherApp(
+                        label = info.loadLabel(packageManager).toString(),
+                        packageName = info.activityInfo.packageName,
+                        className = info.activityInfo.name,
+                        icon = info.loadIcon(packageManager)
+                    )
+                } catch (_: Exception) { null }
+            }
+            .sortedBy { it.label.lowercase(Locale.getDefault()) }
+    }
+    val openApp: (AppItem) -> Unit = { app ->
+        var launched = false
+        for (packageName in app.packageNames) {
+            val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+            if (launchIntent != null) {
+                try { context.startActivity(launchIntent); launched = true; break } catch (_: Exception) {}
+            }
+        }
+        if (!launched) {
+            val fallback = when (app.page) {
+                Page.PHONE -> Intent(Intent.ACTION_DIAL)
+                Page.MESSAGES -> Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))
+                Page.CONTACTS -> Intent(Intent.ACTION_PICK, android.provider.ContactsContract.Contacts.CONTENT_URI)
+                Page.CAMERA -> Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                Page.GALLERY, Page.PHOTOS -> Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
+                Page.PLAY_STORE -> Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store"))
+                Page.BROWSER -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com"))
+                Page.CLOCK -> Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)
+                Page.FILES -> Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
+                Page.GOOGLE -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com"))
+                Page.GMAIL -> Intent(Intent.ACTION_VIEW, Uri.parse("https://mail.google.com"))
+                Page.MAPS -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q="))
+                Page.YOUTUBE -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com"))
+                Page.DRIVE -> Intent(Intent.ACTION_VIEW, Uri.parse("https://drive.google.com"))
+                else -> null
+            }
+            try {
+                if (fallback != null) context.startActivity(fallback) else navigate(app.page)
+            } catch (_: Exception) {
+                navigate(app.page)
+            }
+        }
+    }
     val homeApps = allApps.filter { it.page in listOf(Page.PHONE, Page.MESSAGES, Page.CAMERA, Page.PLAY_STORE, Page.GOOGLE, Page.GMAIL, Page.MAPS, Page.YOUTUBE, Page.PHOTOS, Page.DRIVE, Page.FILES, Page.SETTINGS) }
 
     Box(
@@ -322,7 +376,7 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(18.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(homeApps) { app -> LauncherIcon(app, accent) { navigate(app.page) } }
+                items(homeApps) { app -> LauncherIcon(app, accent) { openApp(app) } }
             }
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xCC211A35)),
@@ -338,8 +392,9 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
                         AppItem("Camera", Icons.Default.CameraAlt, Page.CAMERA, listOf("com.android.camera", "com.vivo.camera", "com.google.android.GoogleCamera"))
                     ).forEach { app ->
                         Box(Modifier.size(52.dp).background(accent.copy(alpha = .18f), RoundedCornerShape(18.dp))
-                            .clickable { navigate(app.page) }, contentAlignment = Alignment.Center) {
-                            Icon(app.icon, app.name, tint = Color.White, modifier = Modifier.size(25.dp))
+                            .clickable { openApp(app) }, contentAlignment = Alignment.Center) {
+                            val realDockIcon = remember(app.packageNames) { app.packageNames.firstNotNullOfOrNull { name -> try { packageManager.getApplicationIcon(name) } catch (_: Exception) { null } } }
+                            if (realDockIcon != null) AndroidView(factory = { ImageView(it).apply { setImageDrawable(realDockIcon); scaleType = ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(34.dp)) else Icon(app.icon, app.name, tint = Color.White, modifier = Modifier.size(25.dp))
                         }
                     }
                 }
@@ -366,18 +421,53 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(4),
-                    verticalArrangement = Arrangement.spacedBy(22.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(allApps) { app -> LauncherIcon(app, accent) { drawerOpen = false; navigate(app.page) } }
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    item {
+                        Text("PHANTOM FEATURES", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Spacer(Modifier.height(10.dp))
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(4),
+                            modifier = Modifier.height(210.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(allApps.filter { it.page in listOf(Page.DEVICE, Page.VULKAN, Page.ABOUT, Page.WALLPAPER, Page.SETTINGS) }) { app ->
+                                LauncherIcon(app, accent) { drawerOpen = false; navigate(app.page) }
+                            }
+                        }
+                    }
+                    item {
+                        Text("INSTALLED APPS · ${installedApps.size}", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    }
+                    items(installedApps) { app -> InstalledLauncherIcon(app) {
+                        drawerOpen = false
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                                .setComponent(ComponentName(app.packageName, app.className)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        } catch (_: Exception) {
+                            android.widget.Toast.makeText(context, "This app could not be opened.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    } }
                 }
-                Spacer(Modifier.weight(1f))
                 Text("Swipe down to return home", color = Muted, fontSize = 11.sp,
                     modifier = Modifier.align(Alignment.CenterHorizontally))
             }
         }
+    }
+}
+
+@Composable
+private fun InstalledLauncherIcon(app: InstalledLauncherApp, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 5.dp)
+    ) {
+        AndroidView(
+            factory = { ImageView(it).apply { setImageDrawable(app.icon); scaleType = ImageView.ScaleType.FIT_CENTER } },
+            modifier = Modifier.size(48.dp)
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(app.label, color = Color.White, fontSize = 10.sp, maxLines = 2)
     }
 }
 
