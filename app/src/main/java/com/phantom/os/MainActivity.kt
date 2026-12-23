@@ -1,6 +1,7 @@
 package com.phantom.os
 
 import android.content.Context
+import android.content.Intent
 import android.os.BatteryManager
 import android.os.Bundle
 import android.net.Uri
@@ -108,12 +109,12 @@ private fun PhantomApp() {
                     Page.CAMERA -> SimpleScreen("Camera", Icons.Default.CameraAlt, "Camera interface preview", accent) { page = Page.HOME }
                     Page.PLAY_STORE -> SimpleScreen("Play Store", Icons.Default.ShoppingBag, "App marketplace preview", accent) { page = Page.HOME }
                     Page.BROWSER -> SimpleScreen("Browser", Icons.Default.Language, "Web browser preview", accent) { page = Page.HOME }
-                    Page.GOOGLE -> SimpleScreen("Google", Icons.Default.Search, "Google search app preview", accent) { page = Page.HOME }
-                    Page.GMAIL -> SimpleScreen("Gmail", Icons.Default.Email, "Email inbox preview", accent) { page = Page.HOME }
-                    Page.MAPS -> SimpleScreen("Maps", Icons.Default.Map, "Maps and navigation preview", accent) { page = Page.HOME }
-                    Page.YOUTUBE -> SimpleScreen("YouTube", Icons.Default.SmartDisplay, "Video app preview", accent) { page = Page.HOME }
-                    Page.PHOTOS -> SimpleScreen("Photos", Icons.Default.PhotoLibrary, "Photo library preview", accent) { page = Page.HOME }
-                    Page.DRIVE -> SimpleScreen("Drive", Icons.Default.Cloud, "Cloud storage preview", accent) { page = Page.HOME }
+                    Page.GOOGLE -> ExternalAppScreen("Google", Icons.Default.Search, "Search the web with Google.", "https://www.google.com", accent) { page = Page.HOME }
+                    Page.GMAIL -> ExternalAppScreen("Gmail", Icons.Default.Email, "Open your Gmail inbox.", "https://mail.google.com", accent) { page = Page.HOME }
+                    Page.MAPS -> ExternalAppScreen("Maps", Icons.Default.Map, "Explore maps and directions.", "geo:0,0?q=", accent) { page = Page.HOME }
+                    Page.YOUTUBE -> ExternalAppScreen("YouTube", Icons.Default.SmartDisplay, "Watch videos on YouTube.", "https://www.youtube.com", accent) { page = Page.HOME }
+                    Page.PHOTOS -> ExternalAppScreen("Google Photos", Icons.Default.PhotoLibrary, "Open your Google Photos library.", "https://photos.google.com", accent) { page = Page.HOME }
+                    Page.DRIVE -> ExternalAppScreen("Google Drive", Icons.Default.Cloud, "Open your Google Drive files.", "https://drive.google.com", accent) { page = Page.HOME }
                     Page.CLOCK -> SimpleScreen("Clock", Icons.Default.AccessTime, "Clock and alarms preview", accent) { page = Page.HOME }
                     Page.FILES -> SimpleScreen("Files", Icons.Default.Folder, "Your simulated files", accent) { page = Page.HOME }
                     Page.SETTINGS -> SettingsScreen(accent, { accent = it }) { page = Page.HOME }
@@ -494,6 +495,34 @@ private fun DeviceScreen(back: () -> Unit) {
             "These flagship specifications are a virtual profile inside PHANTOM OS. They do not upgrade or change your real phone's RAM, storage, processor, display, battery, or charging speed.",
             color = Muted, fontSize = 11.sp, lineHeight = 16.sp
         )
+    }
+}
+
+@Composable
+private fun ExternalAppScreen(title: String, icon: ImageVector, description: String, target: String, accent: Color, back: () -> Unit) {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        PageHeader(title, back)
+        Spacer(Modifier.height(64.dp))
+        Icon(icon, null, tint = accent, modifier = Modifier.size(72.dp))
+        Spacer(Modifier.height(20.dp))
+        Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text(description, color = Muted)
+        Spacer(Modifier.height(28.dp))
+        Button(onClick = {
+            try {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(target))
+                context.startActivity(intent)
+            } catch (_: Exception) {
+                android.widget.Toast.makeText(context, "No app or browser available to open this service.", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }) {
+            Icon(Icons.Default.OpenInNew, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Open $title")
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("Opens the installed app when Android supports its app link, otherwise opens the website.", color = Muted, fontSize = 11.sp)
     }
 }
 
