@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Page { HOME, SETTINGS, DEVICE, GALLERY, MUSIC, ABOUT }
+private enum class Page { HOME, SETTINGS, DEVICE, GALLERY, MUSIC, ABOUT, VULKAN }
 private data class AppItem(val name: String, val icon: ImageVector, val page: Page)
 
 @Composable
@@ -80,7 +80,7 @@ private fun PhantomApp() {
                     Page.DEVICE -> DeviceScreen { page = Page.HOME }
                     Page.GALLERY -> SimpleScreen("Gallery", Icons.Default.Photo, "Your simulated photo library", accent) { page = Page.HOME }
                     Page.MUSIC -> SimpleScreen("Music", Icons.Default.MusicNote, "Your sound space", accent) { page = Page.HOME }
-                    Page.ABOUT -> SimpleScreen("About PHANTOM OS", Icons.Default.Bolt, "A futuristic phone simulator for Android.", accent) { page = Page.HOME }
+                    Page.ABOUT -> SimpleScreen("About PHANTOM OS", Icons.Default.Bolt, "A futuristic phone simulator for Android.", accent) { page = Page.HOME }\n                    Page.VULKAN -> VulkanScreen { page = Page.HOME }
                 }
             }
             AnimatedVisibility(quickSettings, enter = fadeIn(), exit = fadeOut()) {
@@ -120,7 +120,7 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
             AppItem("Device", Icons.Default.PhoneAndroid, Page.DEVICE),
             AppItem("Gallery", Icons.Default.Photo, Page.GALLERY),
             AppItem("Music", Icons.Default.MusicNote, Page.MUSIC),
-            AppItem("About", Icons.Default.Bolt, Page.ABOUT)
+            AppItem("About", Icons.Default.Bolt, Page.ABOUT),\n            AppItem("Vulkan", Icons.Default.Memory, Page.VULKAN)
         )
         LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -250,3 +250,73 @@ private fun SettingRow(icon: ImageVector, title: String, subtitle: String) {
 }
 
 private fun timeNow(): String = SimpleDateFormat("h:mm", Locale.getDefault()).format(Date())
+
+
+private data class VulkanInfo(
+    val supported: Boolean,
+    val apiVersion: String,
+    val level: String
+)
+
+private fun readVulkanInfo(context: Context): VulkanInfo {
+    val features = context.packageManager.systemAvailableFeatures
+    val versionFeature = features.firstOrNull { it.name == "android.hardware.vulkan.version" }
+    val levelFeature = features.firstOrNull { it.name == "android.hardware.vulkan.level" }
+    val encoded = versionFeature?.version ?: 0
+    val major = encoded ushr 22
+    val minor = (encoded ushr 12) and 0x3ff
+    val patch = encoded and 0xfff
+    val hasVulkan = versionFeature != null && encoded > 0
+    return VulkanInfo(
+        supported = hasVulkan,
+        apiVersion = if (hasVulkan) "$major.$minor.$patch" else "Not reported",
+        level = when (levelFeature?.version ?: 0) {
+            1 -> "Vulkan 1.0 hardware level"
+            2 -> "Vulkan 1.1 hardware level"
+            else -> if (levelFeature != null) "Level ${levelFeature.version}" else "Not reported"
+        }
+    )
+}
+
+@Composable
+private fun VulkanScreen(back: () -> Unit) {
+    val context = LocalContext.current
+    val info = remember { readVulkanInfo(context) }
+    val status = if (info.supported) "VULKAN AVAILABLE" else "VULKAN NOT REPORTED"
+    val statusColor = if (info.supported) Color(0xFF7DFFB2) else Color(0xFFFFB86B)
+    Column(Modifier.fillMaxSize().padding(22.dp)) {
+        PageHeader("Vulkan graphics", back)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Panel),
+            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Memory, null, tint = Purple, modifier = Modifier.size(30.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("GPU CAPABILITY", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+                        Text(status, color = statusColor, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                SettingRow(Icons.Default.Speed, "Vulkan API", info.apiVersion)
+                SettingRow(Icons.Default.Tune, "Hardware level", info.level)
+                SettingRow(Icons.Default.Android, "Graphics backend", "Android system-managed")
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        Text("HOW GRAPHICS WORK", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "PHANTOM OS uses Android hardware-accelerated rendering for its interface. Android chooses the graphics backend available on your device; it may use Vulkan or another supported backend. The app does not force Vulkan.",
+            color = Color.White, fontSize = 13.sp, lineHeight = 20.sp
+        )
+        Spacer(Modifier.height(14.dp))
+        Text(
+            "If Vulkan is unavailable or not reported, the simulator keeps using the Android graphics fallback so the interface remains compatible.",
+            color = Muted, fontSize = 12.sp, lineHeight = 18.sp
+        )
+    }
+}
