@@ -56,22 +56,26 @@ private data class AppItem(val name: String, val icon: ImageVector, val page: Pa
 private fun PhantomApp() {
     var page by remember { mutableStateOf(Page.HOME) }
     var quickSettings by remember { mutableStateOf(false) }
+    var locked by remember { mutableStateOf(true) }
     var accent by remember { mutableStateOf(Purple) }
-    BackHandler(page != Page.HOME || quickSettings) {
-        if (quickSettings) quickSettings = false else page = Page.HOME
+    BackHandler(locked || page != Page.HOME || quickSettings) {
+        if (locked) { /* Keep the lock screen visible. */ }
+        else if (quickSettings) quickSettings = false else page = Page.HOME
     }
     MaterialTheme(colorScheme = darkColorScheme(primary = accent, background = Bg, surface = Panel)) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17112C), Bg, Color(0xFF080811))))) {
             Column(Modifier.fillMaxSize()) {
                 Row(
-                    Modifier.fillMaxWidth().clickable { quickSettings = !quickSettings }.padding(horizontal = 22.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().clickable { quickSettings = !quickSettings }.padding(horizontal = 18.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("PHANTOM  •  " + timeNow(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(timeNow(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Wifi, null, tint = Cyan, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Default.BatteryFull, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.SignalCellularAlt, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Icon(Icons.Default.Wifi, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Icon(Icons.Default.BatteryFull, null, tint = Color.White, modifier = Modifier.size(17.dp))
                     }
                 }
                 when (page) {
@@ -84,10 +88,57 @@ private fun PhantomApp() {
                     Page.VULKAN -> VulkanScreen { page = Page.HOME }
                 }
             }
-            AnimatedVisibility(quickSettings, enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(quickSettings && !locked, enter = fadeIn(), exit = fadeOut()) {
                 QuickSettings(accent, { quickSettings = false }) { quickSettings = false; page = Page.SETTINGS }
             }
+            if (locked) {
+                LockScreen(accent) { locked = false }
+            }
+            if (!locked) {
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp)
+                    .width(108.dp).height(4.dp).background(Color.White.copy(alpha = .8f), CircleShape))
+            }
         }
+    }
+}
+
+
+@Composable
+private fun LockScreen(accent: Color, onUnlock: () -> Unit) {
+    val date = remember {
+        SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date())
+    }
+    Box(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF302052), Color(0xFF100D20), Color(0xFF070710))))
+            .clickable { onUnlock() }
+            .padding(horizontal = 28.dp, vertical = 34.dp)
+    ) {
+        Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("PHANTOM", color = Color.White.copy(alpha = .82f), fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
+            Spacer(Modifier.height(62.dp))
+            Text(timeNow(), color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Light)
+            Text(date, color = Color.White.copy(alpha = .82f), fontSize = 15.sp)
+        }
+        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                LockShortcut(Icons.Default.FlashlightOn, accent)
+                LockShortcut(Icons.Default.CameraAlt, accent)
+            }
+            Spacer(Modifier.height(28.dp))
+            Text("Tap anywhere to unlock", color = Color.White.copy(alpha = .88f), fontSize = 13.sp)
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.width(108.dp).height(4.dp).background(Color.White.copy(alpha = .9f), CircleShape))
+        }
+    }
+}
+
+@Composable
+private fun LockShortcut(icon: ImageVector, accent: Color) {
+    Box(Modifier.size(52.dp).background(Color.White.copy(alpha = .12f), CircleShape),
+        contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
     }
 }
 
