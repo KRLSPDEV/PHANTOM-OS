@@ -332,10 +332,10 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     listOf(
-                        AppItem("Phone", Icons.Default.Call, Page.PHONE),
-                        AppItem("Messages", Icons.Default.ChatBubble, Page.MESSAGES),
-                        AppItem("Browser", Icons.Default.Language, Page.BROWSER),
-                        AppItem("Camera", Icons.Default.CameraAlt, Page.CAMERA)
+                        AppItem("Phone", Icons.Default.Call, Page.PHONE, listOf("com.google.android.dialer", "com.android.dialer", "com.vivo.dialer")),
+                        AppItem("Messages", Icons.Default.ChatBubble, Page.MESSAGES, listOf("com.google.android.apps.messaging", "com.android.messaging", "com.vivo.messaging")),
+                        AppItem("Browser", Icons.Default.Language, Page.BROWSER, listOf("com.android.chrome", "com.vivo.browser", "com.android.browser")),
+                        AppItem("Camera", Icons.Default.CameraAlt, Page.CAMERA, listOf("com.android.camera", "com.vivo.camera", "com.google.android.GoogleCamera"))
                     ).forEach { app ->
                         Box(Modifier.size(52.dp).background(accent.copy(alpha = .18f), RoundedCornerShape(18.dp))
                             .clickable { navigate(app.page) }, contentAlignment = Alignment.Center) {
