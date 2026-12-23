@@ -4,6 +4,9 @@ import android.content.Context
 import android.os.BatteryManager
 import android.os.Bundle
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.content.IntentFilter
 import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -28,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -90,14 +94,8 @@ private fun PhantomApp() {
                     Modifier.fillMaxWidth().clickable { quickSettings = !quickSettings }.padding(horizontal = 18.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(timeNow(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.SignalCellularAlt, null, tint = Color.White, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Icon(Icons.Default.Wifi, null, tint = Color.White, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Icon(Icons.Default.BatteryFull, null, tint = Color.White, modifier = Modifier.size(17.dp))
-                    }
+                    Text(rememberLiveTime(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    SystemStatusIndicators()
                 }
                 when (page) {
                     Page.HOME -> HomeScreen(accent) { page = it }
@@ -157,10 +155,12 @@ private fun LockScreen(accent: Color, wallpaperId: Int, importedUri: String?, on
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .08f), Color.Black.copy(alpha = .08f), Color.Black.copy(alpha = .48f)))))
         Column(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 34.dp)) {
           Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { SystemStatusIndicators() }
+            Spacer(Modifier.height(12.dp))
             Text("PHANTOM", color = Color.White.copy(alpha = .82f), fontSize = 11.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
             Spacer(Modifier.height(62.dp))
-            Text(timeNow(), color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Light)
+            Text(rememberLiveTime(), color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Light)
             Text(date, color = Color.White.copy(alpha = .82f), fontSize = 15.sp)
           }
           Spacer(Modifier.weight(1f))
@@ -250,7 +250,7 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
             ) {
                 Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(timeNow(), color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Light)
+                        Text(rememberLiveTime(), color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Light)
                         Text(SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date()),
                             color = Color.White.copy(alpha = .75f), fontSize = 13.sp)
                         Spacer(Modifier.height(12.dp))
@@ -403,7 +403,7 @@ private fun QuickSettings(accent: Color, onClose: () -> Unit, onSettings: () -> 
     Column(Modifier.fillMaxSize().background(Color(0xF20A0914)).clickable { onClose() }.padding(22.dp)) {
         Spacer(Modifier.height(34.dp))
         Text("QUICK CONTROL", color = accent, fontSize = 11.sp, letterSpacing = 3.sp)
-        Text(timeNow(), color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
+        Text(rememberLiveTime(), color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(24.dp))
         listOf("Wi-Fi", "Bluetooth", "Do Not Disturb", "Battery Saver").forEachIndexed { i, name ->
             Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).background(Panel, RoundedCornerShape(16.dp)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -610,6 +610,64 @@ private fun WallpaperScreen(
             Text("Your imported photo is active on the lock screen.", color = Muted, fontSize = 11.sp,
                 modifier = Modifier.padding(vertical = 8.dp))
         }
+    }
+}
+
+
+@Composable
+private fun rememberLiveTime(): String {
+    var current by remember { mutableStateOf(timeNow()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            current = timeNow()
+            delay(1000)
+        }
+    }
+    return current
+}
+
+@Composable
+private fun SystemStatusIndicators() {
+    val context = LocalContext.current
+    var batteryPercent by remember { mutableIntStateOf(100) }
+    var charging by remember { mutableStateOf(false) }
+    var wifiConnected by remember { mutableStateOf(false) }
+    var cellularConnected by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val batteryIntent = context.registerReceiver(null, IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        fun updateBattery() {
+            if (batteryIntent != null) {
+                val level = batteryIntent.getIntExtra("level", -1)
+                val scale = batteryIntent.getIntExtra("scale", -1)
+                if (level >= 0 && scale > 0) batteryPercent = (level * 100 / scale).coerceIn(0, 100)
+                val status = batteryIntent.getIntExtra("status", -1)
+                charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+            }
+        }
+        while (true) {
+            updateBattery()
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = cm.activeNetwork
+            val caps = network?.let { cm.getNetworkCapabilities(it) }
+            wifiConnected = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+            cellularConnected = caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
+            delay(3000)
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        if (cellularConnected) {
+            Icon(Icons.Default.SignalCellularAlt, "Mobile network connected", tint = Color.White, modifier = Modifier.size(15.dp))
+        } else {
+            Icon(Icons.Default.SignalCellularOff, "Mobile network unavailable", tint = Color.White.copy(alpha = .55f), modifier = Modifier.size(15.dp))
+        }
+        if (wifiConnected) {
+            Icon(Icons.Default.Wifi, "Wi-Fi connected", tint = Color.White, modifier = Modifier.size(15.dp))
+        } else {
+            Icon(Icons.Default.WifiOff, "Wi-Fi disconnected", tint = Color.White.copy(alpha = .55f), modifier = Modifier.size(15.dp))
+        }
+        Icon(if (charging) Icons.Default.BatteryChargingFull else Icons.Default.BatteryFull,
+            if (charging) "Charging" else "Battery", tint = Color.White, modifier = Modifier.size(16.dp))
+        Text("$batteryPercent%", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
