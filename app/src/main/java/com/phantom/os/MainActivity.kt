@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.widget.ImageView
 import android.graphics.drawable.Drawable
 import android.content.ComponentName
+import android.content.pm.ApplicationInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -25,6 +26,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -67,7 +70,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Page { HOME, PHONE, MESSAGES, CONTACTS, CAMERA, GALLERY, PLAY_STORE, BROWSER, CLOCK, FILES, SETTINGS, DEVICE, MUSIC, ABOUT, VULKAN, WALLPAPER, GOOGLE, GMAIL, MAPS, YOUTUBE, PHOTOS, DRIVE }
 private data class AppItem(val name: String, val icon: ImageVector, val page: Page, val packageNames: List<String> = emptyList())
-private data class InstalledLauncherApp(val label: String, val packageName: String, val className: String, val icon: Drawable)
+private data class InstalledLauncherApp(val label: String, val packageName: String, val className: String, val icon: Drawable, val category: Int)
 
 @Composable
 private fun PhantomApp() {
@@ -255,7 +258,8 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
                         label = info.loadLabel(packageManager).toString(),
                         packageName = info.activityInfo.packageName,
                         className = info.activityInfo.name,
-                        icon = info.loadIcon(packageManager)
+                        icon = info.loadIcon(packageManager),
+                        category = info.activityInfo.applicationInfo.category
                     )
                 } catch (_: Exception) { null }
             }
@@ -434,6 +438,34 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
                             items(allApps.filter { it.page in listOf(Page.DEVICE, Page.VULKAN, Page.ABOUT, Page.WALLPAPER, Page.SETTINGS) }) { app ->
                                 LauncherIcon(app, accent) { drawerOpen = false; navigate(app.page) }
                             }
+                        }
+                    }
+                    item {
+                        Text("GAMES LIBRARY", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Your installed Play Store games appear here. Tap any game to launch the real app.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    items(installedApps.filter { it.category == ApplicationInfo.CATEGORY_GAME }) { game ->
+                        InstalledLauncherIcon(game) {
+                            drawerOpen = false
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                                    .setComponent(ComponentName(game.packageName, game.className)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            } catch (_: Exception) {
+                                android.widget.Toast.makeText(context, "This game could not be opened.", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    item {
+                        Text("PLAY STORE", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Row(Modifier.fillMaxWidth().clickable {
+                            openApp(AppItem("Play Store", Icons.Default.ShoppingBag, Page.PLAY_STORE, listOf("com.android.vending")))
+                            drawerOpen = false
+                        }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.ShoppingBag, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text("Browse and install more games", color = Color.White, fontSize = 13.sp)
                         }
                     }
                     item {
