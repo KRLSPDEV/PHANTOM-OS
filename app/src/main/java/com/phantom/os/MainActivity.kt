@@ -458,7 +458,7 @@ private fun DeviceScreen(back: () -> Unit) {
         Spacer(Modifier.height(14.dp))
         SettingRow(Icons.Default.Memory, "Processor", "PHANTOM X1 • 8-core flagship profile")
         SettingRow(Icons.Default.DeveloperBoard, "Graphics", "Immersive GPU profile • Vulkan-ready UI")
-        SettingRow(Icons.Default.Smartphone, "Display", "6.9-inch • 144 Hz • AMOLED profile")
+        SettingRow(Icons.Default.Smartphone, "Display", "6.9-inch • 185 Hz OLED • under-display front camera")
         SettingRow(Icons.Default.BatteryChargingFull, "Battery", "6,000 mAh • 120 W charging profile")
         SettingRow(Icons.Default.BatteryFull, "Host battery", "$battery% • actual Android device")
         SettingRow(Icons.Default.Android, "Host Android", "Android ${android.os.Build.VERSION.RELEASE}")
