@@ -3,13 +3,18 @@ package com.phantom.os
 import android.content.Context
 import android.os.BatteryManager
 import android.os.Bundle
+import android.net.Uri
+import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -26,9 +31,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,7 +58,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Page { HOME, PHONE, MESSAGES, CONTACTS, CAMERA, GALLERY, PLAY_STORE, BROWSER, CLOCK, FILES, SETTINGS, DEVICE, MUSIC, ABOUT, VULKAN }
+private enum class Page { HOME, PHONE, MESSAGES, CONTACTS, CAMERA, GALLERY, PLAY_STORE, BROWSER, CLOCK, FILES, SETTINGS, DEVICE, MUSIC, ABOUT, VULKAN, WALLPAPER }
 private data class AppItem(val name: String, val icon: ImageVector, val page: Page)
 
 @Composable
@@ -60,6 +67,18 @@ private fun PhantomApp() {
     var quickSettings by remember { mutableStateOf(false) }
     var locked by remember { mutableStateOf(true) }
     var accent by remember { mutableStateOf(Purple) }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("phantom_wallpapers", Context.MODE_PRIVATE) }
+    var wallpaperId by remember { mutableIntStateOf(prefs.getInt("selected_id", 0)) }
+    var importedWallpaper by remember { mutableStateOf(prefs.getString("imported_uri", null)) }
+    val importWallpaper = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+            importedWallpaper = uri.toString()
+            prefs.edit().putString("imported_uri", uri.toString()).putInt("selected_id", -1).apply()
+            wallpaperId = -1
+        }
+    }
     BackHandler(locked || page != Page.HOME || quickSettings) {
         if (locked) { /* Keep the lock screen visible. */ }
         else if (quickSettings) quickSettings = false else page = Page.HOME
@@ -96,13 +115,20 @@ private fun PhantomApp() {
                     Page.MUSIC -> SimpleScreen("Music", Icons.Default.MusicNote, "Your sound space", accent) { page = Page.HOME }
                     Page.ABOUT -> SimpleScreen("About PHANTOM OS", Icons.Default.Bolt, "A futuristic phone simulator for Android.", accent) { page = Page.HOME }
                     Page.VULKAN -> VulkanScreen { page = Page.HOME }
+                    Page.WALLPAPER -> WallpaperScreen(
+                        selectedId = wallpaperId,
+                        importedUri = importedWallpaper,
+                        onSelect = { id -> wallpaperId = id; prefs.edit().putInt("selected_id", id).apply() },
+                        onImport = { importWallpaper.launch(arrayOf("image/*")) },
+                        onBack = { page = Page.HOME }
+                    )
                 }
             }
             AnimatedVisibility(quickSettings && !locked, enter = fadeIn(), exit = fadeOut()) {
                 QuickSettings(accent, { quickSettings = false }) { quickSettings = false; page = Page.SETTINGS }
             }
             if (locked) {
-                LockScreen(accent) { locked = false }
+                LockScreen(accent, wallpaperId, importedWallpaper) { locked = false }
             }
             if (!locked) {
                 Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp)
@@ -114,24 +140,32 @@ private fun PhantomApp() {
 
 
 @Composable
-private fun LockScreen(accent: Color, onUnlock: () -> Unit) {
+private fun LockScreen(accent: Color, wallpaperId: Int, importedUri: String?, onUnlock: () -> Unit) {
     val date = remember {
         SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date())
     }
-    Box(
-        Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF302052), Color(0xFF100D20), Color(0xFF070710))))
-            .clickable { onUnlock() }
-            .padding(horizontal = 28.dp, vertical = 34.dp)
-    ) {
-        Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(Modifier.fillMaxSize().clickable { onUnlock() }) {
+        if (wallpaperId == -1 && importedUri != null) {
+            AndroidView(
+                factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
+                update = { it.setImageURI(Uri.parse(importedUri)) },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            WallpaperArtwork(wallpaperId.coerceIn(0, wallpaperPresets.lastIndex), Modifier.fillMaxSize())
+        }
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .08f), Color.Black.copy(alpha = .08f), Color.Black.copy(alpha = .48f)))))
+        Column(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 34.dp)) {
+          Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("PHANTOM", color = Color.White.copy(alpha = .82f), fontSize = 11.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
             Spacer(Modifier.height(62.dp))
             Text(timeNow(), color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Light)
             Text(date, color = Color.White.copy(alpha = .82f), fontSize = 15.sp)
         }
-        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+          }
+          Spacer(Modifier.weight(1f))
+          Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 LockShortcut(Icons.Default.FlashlightOn, accent)
                 LockShortcut(Icons.Default.CameraAlt, accent)
@@ -140,6 +174,7 @@ private fun LockScreen(accent: Color, onUnlock: () -> Unit) {
             Text("Tap anywhere to unlock", color = Color.White.copy(alpha = .88f), fontSize = 13.sp)
             Spacer(Modifier.height(14.dp))
             Box(Modifier.width(108.dp).height(4.dp).background(Color.White.copy(alpha = .9f), CircleShape))
+          }
         }
     }
 }
@@ -175,9 +210,10 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
         AppItem("Device", Icons.Default.PhoneAndroid, Page.DEVICE),
         AppItem("Music", Icons.Default.MusicNote, Page.MUSIC),
         AppItem("Vulkan", Icons.Default.Memory, Page.VULKAN),
-        AppItem("About", Icons.Default.Bolt, Page.ABOUT)
+        AppItem("About", Icons.Default.Bolt, Page.ABOUT),
+        AppItem("Wallpapers", Icons.Default.Wallpaper, Page.WALLPAPER)
     )
-    val homeApps = allApps.filter { it.page in listOf(Page.CLOCK, Page.CAMERA, Page.GALLERY, Page.FILES, Page.SETTINGS, Page.MUSIC, Page.VULKAN, Page.BROWSER) }
+    val homeApps = allApps.filter { it.page in listOf(Page.CLOCK, Page.CAMERA, Page.GALLERY, Page.FILES, Page.SETTINGS, Page.MUSIC, Page.VULKAN, Page.BROWSER, Page.WALLPAPER) }
 
     Box(
         Modifier.fillMaxSize()
@@ -465,6 +501,115 @@ private fun SettingRow(icon: ImageVector, title: String, subtitle: String) {
         Column {
             Text(title, color = Color.White, fontWeight = FontWeight.SemiBold)
             Text(subtitle, color = Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+
+private data class WallpaperPreset(val name: String, val colors: List<Color>, val style: Int)
+private val wallpaperPresets = listOf(
+    WallpaperPreset("Violet Bloom", listOf(Color(0xFF080512), Color(0xFF54258D), Color(0xFFE6A6FF)), 0),
+    WallpaperPreset("Aurora", listOf(Color(0xFF061522), Color(0xFF087D88), Color(0xFF8DF5D4)), 1),
+    WallpaperPreset("Solar Flare", listOf(Color(0xFF180914), Color(0xFF9B315B), Color(0xFFFFB45E)), 2),
+    WallpaperPreset("Midnight Blue", listOf(Color(0xFF030817), Color(0xFF173B83), Color(0xFF65C8FF)), 3),
+    WallpaperPreset("Rose Glass", listOf(Color(0xFF1A0718), Color(0xFF873D76), Color(0xFFFFB4D9)), 0),
+    WallpaperPreset("Emerald Wave", listOf(Color(0xFF03130F), Color(0xFF116B55), Color(0xFF8CF2B0)), 1),
+    WallpaperPreset("Crimson Edge", listOf(Color(0xFF130509), Color(0xFF8D1738), Color(0xFFFF7B76)), 2),
+    WallpaperPreset("Arctic Glow", listOf(Color(0xFF06121C), Color(0xFF276A9A), Color(0xFFB3F4FF)), 3),
+    WallpaperPreset("Nebula", listOf(Color(0xFF09051B), Color(0xFF44247D), Color(0xFFB58BFF)), 0),
+    WallpaperPreset("Golden Hour", listOf(Color(0xFF1B1006), Color(0xFF9A5B20), Color(0xFFFFD58A)), 2),
+    WallpaperPreset("Cyber Mint", listOf(Color(0xFF031511), Color(0xFF087B72), Color(0xFF9BFFE6)), 1),
+    WallpaperPreset("Obsidian", listOf(Color(0xFF030307), Color(0xFF292638), Color(0xFFB8A9D8)), 3)
+)
+
+@Composable
+private fun WallpaperArtwork(id: Int, modifier: Modifier = Modifier) {
+    val preset = wallpaperPresets[id.coerceIn(0, wallpaperPresets.lastIndex)]
+    Box(modifier.background(Brush.linearGradient(preset.colors))) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val glow = preset.colors.last()
+            when (preset.style) {
+                0 -> {
+                    drawCircle(glow.copy(alpha = .20f), radius = w * .70f, center = androidx.compose.ui.geometry.Offset(w * .82f, h * .31f))
+                    drawCircle(glow.copy(alpha = .28f), radius = w * .42f, center = androidx.compose.ui.geometry.Offset(w * .82f, h * .31f))
+                    drawCircle(Color.White.copy(alpha = .10f), radius = w * .24f, center = androidx.compose.ui.geometry.Offset(w * .82f, h * .31f))
+                    drawCircle(preset.colors[1].copy(alpha = .48f), radius = w * .50f, center = androidx.compose.ui.geometry.Offset(w * .04f, h * .78f))
+                }
+                1 -> {
+                    for (i in 0..5) {
+                        val y = h * (.22f + i * .12f)
+                        drawOval(Brush.horizontalGradient(listOf(Color.Transparent, glow.copy(alpha = .20f), Color.Transparent)),
+                            topLeft = androidx.compose.ui.geometry.Offset(-w * .2f, y), size = androidx.compose.ui.geometry.Size(w * 1.5f, h * .12f))
+                    }
+                    drawCircle(glow.copy(alpha = .16f), radius = w * .62f, center = androidx.compose.ui.geometry.Offset(w * .76f, h * .25f))
+                }
+                2 -> {
+                    drawCircle(glow.copy(alpha = .24f), radius = w * .58f, center = androidx.compose.ui.geometry.Offset(w * .72f, h * .35f))
+                    drawCircle(glow.copy(alpha = .32f), radius = w * .34f, center = androidx.compose.ui.geometry.Offset(w * .72f, h * .35f))
+                    val path = Path().apply { moveTo(0f, h * .72f); cubicTo(w * .3f, h * .52f, w * .65f, h * .95f, w, h * .66f); lineTo(w, h); lineTo(0f, h); close() }
+                    drawPath(path, Brush.verticalGradient(listOf(preset.colors[1].copy(alpha = .25f), Color.Black.copy(alpha = .38f))))
+                }
+                else -> {
+                    for (i in 0..7) {
+                        val x = w * (i / 7f)
+                        drawLine(glow.copy(alpha = .12f), androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x - w * .3f, h), strokeWidth = 2.dp.toPx())
+                    }
+                    drawCircle(glow.copy(alpha = .22f), radius = w * .55f, center = androidx.compose.ui.geometry.Offset(w * .78f, h * .72f))
+                }
+            }
+            drawCircle(Color.White.copy(alpha = .12f), radius = 3.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * .18f, h * .22f))
+            drawCircle(Color.White.copy(alpha = .16f), radius = 2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * .76f, h * .56f))
+            drawCircle(Color.White.copy(alpha = .10f), radius = 2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * .42f, h * .68f))
+        }
+    }
+}
+
+@Composable
+private fun WallpaperScreen(
+    selectedId: Int,
+    importedUri: String?,
+    onSelect: (Int) -> Unit,
+    onImport: () -> Unit,
+    onBack: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        PageHeader("Wallpapers", onBack)
+        Text("MAKE IT YOURS", color = Purple, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text("Choose your lock-screen look", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text("12 built-in designs • Import your own photo", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(14.dp))
+        Button(onClick = onImport, modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Purple), shape = RoundedCornerShape(16.dp)) {
+            Icon(Icons.Default.AddPhotoAlternate, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Import from gallery")
+        }
+        Spacer(Modifier.height(12.dp))
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(wallpaperPresets.size) { index ->
+                val preset = wallpaperPresets[index]
+                Column(Modifier.clickable { onSelect(index) }) {
+                    Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.TopEnd) {
+                        WallpaperArtwork(index, Modifier.fillMaxSize())
+                        if (selectedId == index) {
+                            Icon(Icons.Default.CheckCircle, "Selected", tint = Color.White, modifier = Modifier.padding(9.dp).size(23.dp))
+                        }
+                    }
+                    Text(preset.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 6.dp, bottom = 3.dp))
+                }
+            }
+        }
+        if (selectedId == -1 && importedUri != null) {
+            Text("Your imported photo is active on the lock screen.", color = Muted, fontSize = 11.sp,
+                modifier = Modifier.padding(vertical = 8.dp))
         }
     }
 }
