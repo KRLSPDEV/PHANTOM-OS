@@ -1,12 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-feature android:name="android.hardware.vulkan.level" android:required="false" />\n    <uses-feature android:name="android.hardware.vulkan.version" android:required="false" />\n    <queries>
+    <uses-feature android:name="android.hardware.vulkan.level" android:required="false" />
+    <uses-feature android:name="android.hardware.vulkan.version" android:required="false" />
+    <queries>
+        <package android:name="com.google.android.dialer" />
+        <package android:name="com.android.dialer" />
+        <package android:name="com.vivo.dialer" />
+        <package android:name="com.google.android.apps.messaging" />
+        <package android:name="com.android.messaging" />
+        <package android:name="com.vivo.messaging" />
+        <package android:name="com.google.android.contacts" />
+        <package android:name="com.android.contacts" />
+        <package android:name="com.vivo.contacts" />
+        <package android:name="com.android.camera" />
+        <package android:name="com.vivo.camera" />
+        <package android:name="com.google.android.GoogleCamera" />
+        <package android:name="com.google.android.apps.photos" />
+        <package android:name="com.vivo.gallery" />
+        <package android:name="com.android.gallery3d" />
+        <package android:name="com.android.vending" />
+        <package android:name="com.android.chrome" />
+        <package android:name="com.vivo.browser" />
+        <package android:name="com.android.browser" />
+        <package android:name="com.google.android.deskclock" />
+        <package android:name="com.android.deskclock" />
+        <package android:name="com.vivo.clock" />
+        <package android:name="com.google.android.documentsui" />
+        <package android:name="com.google.android.apps.nbu.files" />
+        <package android:name="com.vivo.filemanager" />
+        <package android:name="com.android.documentsui" />
+        <package android:name="com.android.settings" />
+        <package android:name="com.vivo.music" />
+        <package android:name="com.google.android.music" />
+        <package android:name="com.android.music" />
         <package android:name="com.google.android.googlequicksearchbox" />
         <package android:name="com.google.android.gm" />
         <package android:name="com.google.android.apps.maps" />
         <package android:name="com.google.android.youtube" />
-        <package android:name="com.google.android.apps.photos" />
         <package android:name="com.google.android.apps.docs" />
     </queries>
     <application android:allowBackup="true" android:label="PHANTOM OS"
