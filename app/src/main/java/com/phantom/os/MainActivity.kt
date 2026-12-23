@@ -162,7 +162,6 @@ private fun LockScreen(accent: Color, wallpaperId: Int, importedUri: String?, on
             Spacer(Modifier.height(62.dp))
             Text(timeNow(), color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Light)
             Text(date, color = Color.White.copy(alpha = .82f), fontSize = 15.sp)
-        }
           }
           Spacer(Modifier.weight(1f))
           Column(horizontalAlignment = Alignment.CenterHorizontally) {
