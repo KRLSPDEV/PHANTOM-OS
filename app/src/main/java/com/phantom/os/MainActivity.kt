@@ -228,7 +228,26 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
                     }
                 }
             }
-            Spacer(Modifier.height(25.dp))
+            Spacer(Modifier.height(14.dp))
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xAA171526)),
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column {
+                        Text("24 GB", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("SIMULATED RAM", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                    }
+                    Column {
+                        Text("2 TB", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("SIMULATED STORAGE", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                    }
+                    Icon(Icons.Default.Memory, null, tint = accent, modifier = Modifier.size(26.dp))
+                }
+            }
+            Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Favourites", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text("Swipe up for all apps", color = Muted, fontSize = 10.sp)
@@ -376,12 +395,43 @@ private fun DeviceScreen(back: () -> Unit) {
         manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
     }
     Column(Modifier.fillMaxSize().padding(22.dp)) {
-        PageHeader("Device info", back)
-        SettingRow(Icons.Default.PhoneAndroid, "Device", android.os.Build.MODEL)
-        SettingRow(Icons.Default.Android, "Android", android.os.Build.VERSION.RELEASE)
-        SettingRow(Icons.Default.Memory, "Manufacturer", android.os.Build.MANUFACTURER)
-        SettingRow(Icons.Default.BatteryFull, "Battery", "$battery%")
-        SettingRow(Icons.Default.Info, "Simulator", "PHANTOM OS 1.0")
+        PageHeader("PHANTOM flagship", back)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xAA281B47)),
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Text("VIRTUAL DEVICE PROFILE", color = Purple, fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("PHANTOM X ULTRA", color = Color.White, fontSize = 24.sp,
+                    fontWeight = FontWeight.Black)
+                Text("Flagship gaming edition • simulated specs", color = Muted, fontSize = 11.sp)
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text("24 GB", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        Text("RAM profile", color = Muted, fontSize = 11.sp)
+                    }
+                    Column {
+                        Text("2 TB", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        Text("Storage profile", color = Muted, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        SettingRow(Icons.Default.Memory, "Processor", "PHANTOM X1 • 8-core flagship profile")
+        SettingRow(Icons.Default.DeveloperBoard, "Graphics", "Immersive GPU profile • Vulkan-ready UI")
+        SettingRow(Icons.Default.Smartphone, "Display", "6.9-inch • 144 Hz • AMOLED profile")
+        SettingRow(Icons.Default.BatteryChargingFull, "Battery", "6,000 mAh • 120 W charging profile")
+        SettingRow(Icons.Default.BatteryFull, "Host battery", "$battery% • actual Android device")
+        SettingRow(Icons.Default.Android, "Host Android", "Android ${android.os.Build.VERSION.RELEASE}")
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "These flagship specifications are a virtual profile inside PHANTOM OS. They do not upgrade or change your real phone's RAM, storage, processor, display, battery, or charging speed.",
+            color = Muted, fontSize = 11.sp, lineHeight = 16.sp
+        )
     }
 }
 
