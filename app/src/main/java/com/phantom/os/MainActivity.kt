@@ -80,7 +80,8 @@ private fun PhantomApp() {
                     Page.DEVICE -> DeviceScreen { page = Page.HOME }
                     Page.GALLERY -> SimpleScreen("Gallery", Icons.Default.Photo, "Your simulated photo library", accent) { page = Page.HOME }
                     Page.MUSIC -> SimpleScreen("Music", Icons.Default.MusicNote, "Your sound space", accent) { page = Page.HOME }
-                    Page.ABOUT -> SimpleScreen("About PHANTOM OS", Icons.Default.Bolt, "A futuristic phone simulator for Android.", accent) { page = Page.HOME }\n                    Page.VULKAN -> VulkanScreen { page = Page.HOME }
+                    Page.ABOUT -> SimpleScreen("About PHANTOM OS", Icons.Default.Bolt, "A futuristic phone simulator for Android.", accent) { page = Page.HOME }
+                    Page.VULKAN -> VulkanScreen { page = Page.HOME }
                 }
             }
             AnimatedVisibility(quickSettings, enter = fadeIn(), exit = fadeOut()) {
@@ -120,7 +121,8 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
             AppItem("Device", Icons.Default.PhoneAndroid, Page.DEVICE),
             AppItem("Gallery", Icons.Default.Photo, Page.GALLERY),
             AppItem("Music", Icons.Default.MusicNote, Page.MUSIC),
-            AppItem("About", Icons.Default.Bolt, Page.ABOUT),\n            AppItem("Vulkan", Icons.Default.Memory, Page.VULKAN)
+            AppItem("About", Icons.Default.Bolt, Page.ABOUT),
+            AppItem("Vulkan", Icons.Default.Memory, Page.VULKAN)
         )
         LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
