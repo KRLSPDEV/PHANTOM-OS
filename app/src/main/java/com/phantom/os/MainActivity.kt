@@ -257,13 +257,18 @@ private fun timeNow(): String = SimpleDateFormat("h:mm", Locale.getDefault()).fo
 private data class VulkanInfo(
     val supported: Boolean,
     val apiVersion: String,
-    val level: String
+    val level: String,
+    val latestSpec: String
 )
 
 private fun readVulkanInfo(context: Context): VulkanInfo {
     val features = context.packageManager.systemAvailableFeatures
-    val versionFeature = features.firstOrNull { it.name == "android.hardware.vulkan.version" }
-    val levelFeature = features.firstOrNull { it.name == "android.hardware.vulkan.level" }
+    val versionFeature = features.firstOrNull {
+        it.name == android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION
+    }
+    val levelFeature = features.firstOrNull {
+        it.name == android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL
+    }
     val encoded = versionFeature?.version ?: 0
     val major = encoded ushr 22
     val minor = (encoded ushr 12) and 0x3ff
@@ -272,11 +277,12 @@ private fun readVulkanInfo(context: Context): VulkanInfo {
     return VulkanInfo(
         supported = hasVulkan,
         apiVersion = if (hasVulkan) "$major.$minor.$patch" else "Not reported",
-        level = when (levelFeature?.version ?: 0) {
-            1 -> "Vulkan 1.0 hardware level"
-            2 -> "Vulkan 1.1 hardware level"
+        level = when (levelFeature?.version) {
+            0 -> if (levelFeature != null) "Level 0" else "Not reported"
+            1 -> "Level 1"
             else -> if (levelFeature != null) "Level ${levelFeature.version}" else "Not reported"
-        }
+        },
+        latestSpec = "Vulkan 1.4 • specification revision 1.4.372"
     )
 }
 
@@ -305,6 +311,7 @@ private fun VulkanScreen(back: () -> Unit) {
                 Spacer(Modifier.height(18.dp))
                 SettingRow(Icons.Default.Speed, "Vulkan API", info.apiVersion)
                 SettingRow(Icons.Default.Tune, "Hardware level", info.level)
+                SettingRow(Icons.Default.Verified, "Latest Khronos specification", info.latestSpec)
                 SettingRow(Icons.Default.Android, "Graphics backend", "Android system-managed")
             }
         }
@@ -312,7 +319,7 @@ private fun VulkanScreen(back: () -> Unit) {
         Text("HOW GRAPHICS WORK", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
         Spacer(Modifier.height(8.dp))
         Text(
-            "PHANTOM OS uses Android hardware-accelerated rendering for its interface. Android chooses the graphics backend available on your device; it may use Vulkan or another supported backend. The app does not force Vulkan.",
+            "PHANTOM OS uses Android hardware-accelerated rendering for its interface. Android chooses the graphics backend available on your device; it may use Vulkan or another supported backend. The app does not force Vulkan. The latest Vulkan core generation is 1.4; the exact API version shown above is the maximum reported by this device. Newer specification revisions do not automatically mean the phone GPU supports every feature.",
             color = Color.White, fontSize = 13.sp, lineHeight = 20.sp
         )
         Spacer(Modifier.height(14.dp))
