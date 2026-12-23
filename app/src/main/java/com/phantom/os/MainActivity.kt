@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class Page { HOME, PHONE, MESSAGES, CONTACTS, CAMERA, GALLERY, PLAY_STORE, BROWSER, CLOCK, FILES, SETTINGS, DEVICE, MUSIC, ABOUT, VULKAN, WALLPAPER, GOOGLE, GMAIL, MAPS, YOUTUBE, PHOTOS, DRIVE }
-private data class AppItem(val name: String, val icon: ImageVector, val page: Page)
+private data class AppItem(val name: String, val icon: ImageVector, val page: Page, val packageName: String? = null)
 
 @Composable
 private fun PhantomApp() {
@@ -233,12 +233,12 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
         AppItem("Vulkan", Icons.Default.Memory, Page.VULKAN),
         AppItem("About", Icons.Default.Bolt, Page.ABOUT),
         AppItem("Wallpapers", Icons.Default.Wallpaper, Page.WALLPAPER),
-        AppItem("Google", Icons.Default.Search, Page.GOOGLE),
-        AppItem("Gmail", Icons.Default.Email, Page.GMAIL),
-        AppItem("Maps", Icons.Default.Map, Page.MAPS),
-        AppItem("YouTube", Icons.Default.SmartDisplay, Page.YOUTUBE),
-        AppItem("Photos", Icons.Default.PhotoLibrary, Page.PHOTOS),
-        AppItem("Drive", Icons.Default.Cloud, Page.DRIVE)
+        AppItem("Google", Icons.Default.Search, Page.GOOGLE, "com.google.android.googlequicksearchbox"),
+        AppItem("Gmail", Icons.Default.Email, Page.GMAIL, "com.google.android.gm"),
+        AppItem("Maps", Icons.Default.Map, Page.MAPS, "com.google.android.apps.maps"),
+        AppItem("YouTube", Icons.Default.SmartDisplay, Page.YOUTUBE, "com.google.android.youtube"),
+        AppItem("Photos", Icons.Default.PhotoLibrary, Page.PHOTOS, "com.google.android.apps.photos"),
+        AppItem("Drive", Icons.Default.Cloud, Page.DRIVE, "com.google.android.apps.docs")
     )
     val homeApps = allApps.filter { it.page in listOf(Page.PHONE, Page.MESSAGES, Page.CAMERA, Page.PLAY_STORE, Page.GOOGLE, Page.GMAIL, Page.MAPS, Page.YOUTUBE, Page.PHOTOS, Page.DRIVE, Page.FILES, Page.SETTINGS) }
 
@@ -383,6 +383,12 @@ private fun HomeScreen(accent: Color, navigate: (Page) -> Unit) {
 
 @Composable
 private fun LauncherIcon(app: AppItem, accent: Color, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val realIcon = remember(app.packageName) {
+        app.packageName?.let { packageName ->
+            try { context.packageManager.getApplicationIcon(packageName) } catch (_: Exception) { null }
+        }
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 4.dp)
@@ -392,7 +398,14 @@ private fun LauncherIcon(app: AppItem, accent: Color, onClick: () -> Unit) {
                 .background(Brush.linearGradient(listOf(accent.copy(alpha = .95f), Color(0xFF352354))), RoundedCornerShape(19.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(app.icon, contentDescription = app.name, tint = Color.White, modifier = Modifier.size(25.dp))
+            if (realIcon != null) {
+                AndroidView(
+                    factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setImageDrawable(realIcon) } },
+                    modifier = Modifier.size(38.dp)
+                )
+            } else {
+                Icon(app.icon, contentDescription = app.name, tint = Color.White, modifier = Modifier.size(25.dp))
+            }
         }
         Spacer(Modifier.height(7.dp))
         Text(app.name, color = Color.White, fontSize = 10.sp, maxLines = 1)
